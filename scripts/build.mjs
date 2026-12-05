@@ -39,6 +39,18 @@ try {
     html = html.replace(/\s*<link rel="canonical"[^>]*>/g, '').replace(/\s*<meta property="og:url"[^>]*>/g, '');
     const canonicalPath = route === '/' ? '/' : `${route}/`;
     if (siteUrl) html = html.replace('</head>', `    <link rel="canonical" href="${siteUrl}${canonicalPath}" />\n    <meta property="og:url" content="${siteUrl}${canonicalPath}" />\n  </head>`);
+    if (route === '/') {
+      const structuredData = {
+        '@context': 'https://schema.org',
+        '@type': ['Organization', 'ProfessionalService'],
+        name: 'CultStudio',
+        url: siteUrl,
+        email: 'cultstudio16@gmail.com',
+        description: 'Independent creative technology studio offering web development, software, practical AI automation, digital growth, and creative design.',
+        knowsAbout: ['Web development', 'Software', 'AI automation', 'Digital growth', 'Creative design'],
+      };
+      html = html.replace('</head>', `    <script type="application/ld+json">${JSON.stringify(structuredData)}</script>\n  </head>`);
+    }
     const file = route === '/' ? resolve('dist/index.html') : resolve('dist', route.slice(1), 'index.html');
     await mkdir(dirname(file), { recursive: true });
     await writeFile(file, html);

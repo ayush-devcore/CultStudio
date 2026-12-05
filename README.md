@@ -16,7 +16,7 @@ Open the local URL printed by Vite (usually `http://localhost:5173`).
 ## Configure before launch
 
 1. The supplied Formspree form ID (`xzeeeklz`) is configured as the default. Set the target notification email for that form in the Formspree dashboard. To use another form, set `VITE_FORMSPREE_FORM_ID` in `.env` and in your hosting environment. The ID is public; never add a Formspree API key to a `VITE_` variable.
-2. Replace `VITE_SITE_URL` with the final HTTPS site origin, such as `https://cultstudio.example`. The build uses it to add canonical and Open Graph URLs, Organization/ProfessionalService JSON-LD, and a sitemap entry for `/` and `/privacy.html`. Without a verified domain, these domain-dependent values are intentionally omitted.
+2. Set `VITE_SITE_URL` to the final HTTPS site origin before launch. The build uses it for canonical and Open Graph URLs, Organization/ProfessionalService JSON-LD, and sitemap entries. If unset, the build currently falls back to `https://cult-studio-tau.vercel.app`; replace that fallback when the production domain is confirmed.
 3. Keep the project tiles labelled as concept explorations until real client work is approved for publication. Add only verified contact and social details.
 4. Review the privacy notice against the actual business process and applicable requirements before launch.
 
