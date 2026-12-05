@@ -204,11 +204,11 @@ export default function OrbitalScene() {
 
       const knot = createKnot(2, 3, 1.08, 0.27, 240, 28);
       const filament = createKnot(3, 2, 0.8, 0.012, 200, 6);
-      const makeBuffer = (target: number, data: BufferSource) => {
+      const makeBuffer = (target: number, data: BufferSource, usage: number = gl!.STATIC_DRAW) => {
         const buffer = gl!.createBuffer();
         if (!buffer) throw new Error('WebGL could not allocate a geometry buffer.');
         gl!.bindBuffer(target, buffer);
-        gl!.bufferData(target, data, gl!.STATIC_DRAW);
+        gl!.bufferData(target, data, usage);
         resources.push(buffer);
         return buffer;
       };
@@ -224,18 +224,30 @@ export default function OrbitalScene() {
 
       const particleCount = window.innerWidth < 700 ? 240 : 440;
       const particlePositions = new Float32Array(particleCount * 3);
+      const spherePositions = new Float32Array(particleCount * 3);
+      const cubePositions = new Float32Array(particleCount * 3);
       const particleColors = new Float32Array(particleCount * 3);
       const colors = [[0.35, 0.58, 1], [0.91, 0.57, 0.72], [0.62, 0.52, 0.93], [0.52, 0.74, 0.63]];
       for (let i = 0; i < particleCount; i += 1) {
         const i3 = i * 3;
-        particlePositions[i3] = (Math.random() - 0.5) * 7.7;
-        particlePositions[i3 + 1] = (Math.random() - 0.5) * 6;
-        particlePositions[i3 + 2] = (Math.random() - 0.5) * 3 - 0.8;
+        const phi = Math.acos(1 - 2 * (i + 0.5) / particleCount);
+        const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+        const jitter = () => (Math.random() - 0.5) * 0.12;
+        particlePositions[i3] = Math.sin(phi) * Math.cos(theta) * 2.05 + jitter();
+        particlePositions[i3 + 1] = Math.cos(phi) * 2.05 + jitter();
+        particlePositions[i3 + 2] = Math.sin(phi) * Math.sin(theta) * 2.05 + jitter();
+        const u = (Math.random() - 0.5) * 4.1;
+        const v = (Math.random() - 0.5) * 4.1;
+        const face = i % 6;
+        cubePositions[i3] = face < 2 ? (face === 0 ? -2.05 : 2.05) : u;
+        cubePositions[i3 + 1] = face >= 2 && face < 4 ? (face === 2 ? -2.05 : 2.05) : (face < 2 ? u : v);
+        cubePositions[i3 + 2] = face >= 4 ? (face === 4 ? -2.05 : 2.05) : v;
         const color = colors[Math.floor(Math.random() * colors.length)];
         particleColors.set(color, i3);
       }
+      spherePositions.set(particlePositions);
       const pointMesh = {
-        position: makeBuffer(gl.ARRAY_BUFFER, particlePositions),
+        position: makeBuffer(gl.ARRAY_BUFFER, particlePositions, gl.DYNAMIC_DRAW),
         color: makeBuffer(gl.ARRAY_BUFFER, particleColors),
         count: particleCount,
       };
@@ -312,6 +324,12 @@ export default function OrbitalScene() {
         gl!.drawElements(gl!.TRIANGLES, filamentMesh.count, gl!.UNSIGNED_SHORT, 0);
 
         const particleBase = multiply(translate(-7.7), multiply(rotateY(elapsed * 0.018), rotateX(Math.sin(elapsed * 0.13) * 0.025)));
+        const cycle = (elapsed % 8) / 8;
+        const morphProgress = cycle < 0.28 ? cycle / 0.28 : cycle < 0.5 ? 1 : cycle < 0.78 ? 1 - (cycle - 0.5) / 0.28 : 0;
+        const morph = morphProgress * morphProgress * (3 - 2 * morphProgress);
+        gl!.bindBuffer(gl!.ARRAY_BUFFER, pointMesh.position);
+        for (let i = 0; i < particlePositions.length; i += 1) particlePositions[i] = spherePositions[i] + (cubePositions[i] - spherePositions[i]) * morph;
+        gl!.bufferSubData(gl!.ARRAY_BUFFER, 0, particlePositions);
         gl!.uniformMatrix4fv(locations.model, false, particleBase);
         gl!.uniform1f(locations.particles, 1);
         gl!.uniform1f(locations.pointSize, Math.max(1.4, Math.min(window.devicePixelRatio || 1, 1.6) * 1.8));

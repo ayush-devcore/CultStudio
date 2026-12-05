@@ -748,7 +748,7 @@ body { background:var(--paper); color:var(--ink); }
 .route-hero__copy h1,.route-404 h1 { margin:18px 0;font:900 clamp(56px,8vw,110px)/.9 var(--display);letter-spacing:-.08em;text-transform:uppercase; }
 .route-hero__copy>p,.route-404>p { max-width:560px;font-size:18px;line-height:1.7;color:var(--muted); }
 .route-hero__art { min-height:320px;position:relative;display:grid;place-items:center;background:var(--lime);border:3px solid var(--ink);box-shadow:10px 10px 0 var(--ink);transform:rotate(2deg);overflow:hidden; }
-.route-hero__art span { position:relative;z-index:1;font:900 clamp(140px,25vw,300px)/.8 var(--display);color:var(--blue);text-shadow:8px 8px 0 var(--coral); }
+.route-hero__art:not(.route-hero__art--studio) > span { position:relative;z-index:1;font:900 clamp(140px,25vw,300px)/.8 var(--display);color:var(--blue);text-shadow:8px 8px 0 var(--coral); }
 .route-hero__art i,.route-hero__art b { position:absolute;width:48%;aspect-ratio:1;border:3px solid var(--ink);border-radius:50%;background:var(--pink);opacity:.8; }
 .route-hero__art b { width:38%;background:var(--violet);transform:translate(35%,20%) rotate(35deg);mix-blend-mode:multiply; }
 .route-details { padding:48px 0; }

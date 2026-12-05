@@ -3,9 +3,7 @@ import {
   ArrowDownRight,
   ArrowRight,
   ArrowUpRight,
-  Check,
   Code2,
-  Layers3,
   Menu,
   Palette,
   Send,
@@ -15,6 +13,13 @@ import {
   X,
 } from 'lucide-react';
 import { FORMSPREE_FORM_ID } from './config';
+import MotionProvider from './components/motion/MotionProvider';
+import AgenticWorkflow from './components/motion/AgenticWorkflow';
+import ProjectArtwork from './components/motion/ProjectArtwork';
+import ProjectCarousel from './components/motion/ProjectCarousel';
+import CaseStudyBook from './components/motion/CaseStudyBook';
+import StudioBloom from './components/motion/StudioBloom';
+import './components/motion/motion.css';
 
 const OrbitalScene = lazy(() => import('./components/OrbitalScene'));
 
@@ -51,7 +56,29 @@ function ContactForm({ onSubmit, submitting, sent, error, id = 'contact-form' }:
 function ContentPage({ path, formProps }: { path: string; formProps: { onSubmit: (event: FormEvent<HTMLFormElement>) => void; submitting: boolean; sent: boolean; error: string } }) {
   const page = pageContent[path];
   if (!page) return <main id="main-content" className="route-page route-404"><p className="eyebrow">404 · PAGE NOT FOUND</p><h1>That page wandered off.</h1><p>Try the main pages or head back to the homepage.</p><a className="button button-primary" href="/">Back to CultStudio <ArrowRight size={16}/></a></main>;
-  return <main id="main-content" className={`route-page${path === '/contact' ? ' route-page--contact' : ''}`}><nav className="breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><span>{page.label}</span></nav><section className="route-hero"><div className="route-hero__art" aria-hidden="true"><span>{path.includes('/work') ? '✳' : '↗'}</span><i/><b/></div><div className="route-hero__copy"><SectionLabel>{page.label}</SectionLabel><h1>{page.title}</h1><p>{page.intro}</p>{path !== '/contact' && <a className="button button-primary" href="/contact">Talk about a project <ArrowUpRight size={17}/></a>}</div></section>{path === '/contact' ? <section className="contact-section route-contact-section"><div className="contact-layout"><div className="contact-copy"><SectionLabel>LET’S START WITH THE IDEA</SectionLabel><h2>Tell us<br/><em>what’s next.</em></h2><p>Share the goal, challenge, or early thought. We’ll respond using the contact details you provide.</p><p><a href="mailto:cultstudio16@gmail.com">cultstudio16@gmail.com</a></p></div><ContactForm {...formProps} id="contact-page-form" /></div></section> : <section className="route-details"><SectionLabel>THE DETAILS</SectionLabel><div className="route-detail-grid">{page.points.map((point, index) => <article key={point}><span>{String(index + 1).padStart(2, '0')}</span><p>{point}</p></article>)}</div></section>}<section className="route-cta"><p>Have a question or an idea taking shape?</p><a href="/contact">Let’s talk <ArrowUpRight size={17}/></a></section></main>;
+  return <main id="main-content" className={`route-page${path === '/contact' ? ' route-page--contact' : ''}`}>
+    <nav className="breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><span>{page.label}</span></nav>
+    <section className="route-hero">
+      <div className={`route-hero__art${path === '/studio' ? ' route-hero__art--studio' : ''}`} aria-hidden="true">{path === '/studio' ? <StudioBloom/> : <><span>{path.includes('/work') ? '✳' : '↗'}</span><i/><b/></>}</div>
+      <div className="route-hero__copy"><SectionLabel>{page.label}</SectionLabel><h1>{page.title}</h1><p>{page.intro}</p>{path !== '/contact' && <a className="button button-primary" data-ripple href="/contact/">Talk about a project <ArrowUpRight size={17}/></a>}</div>
+    </section>
+    {path === '/services/ai-automation' && <section className="route-details"><SectionLabel>A WORKFLOW, MADE VISIBLE</SectionLabel><AgenticWorkflow /></section>}
+    {path === '/work' && <ProjectGallery />}
+    {path === '/contact' ? <section className="contact-section route-contact-section"><div className="contact-layout"><div className="contact-copy"><SectionLabel>LET’S START WITH THE IDEA</SectionLabel><h2>Tell us<br/><em>what’s next.</em></h2><p>Share the goal, challenge, or early thought. We’ll respond using the contact details you provide.</p><p><a href="mailto:cultstudio16@gmail.com">cultstudio16@gmail.com</a></p></div><ContactForm {...formProps} id="contact-page-form" /></div></section> : <section className="route-details"><SectionLabel>THE DETAILS</SectionLabel><div className="route-detail-grid">{page.points.map((point, index) => <article key={point}><span>{String(index + 1).padStart(2, '0')}</span><p>{point}</p></article>)}</div></section>}
+    {path.startsWith('/work/') && <CaseStudyVisual path={path} />}
+    <section className="route-cta"><p>Have a question or an idea taking shape?</p><a data-ripple href="/contact/">Let’s talk <ArrowUpRight size={17}/></a></section>
+  </main>;
+}
+
+function ProjectGallery() {
+  return <section className="route-details work-gallery"><SectionLabel>THREE WAYS INTO A PROBLEM</SectionLabel><ProjectCarousel projects={projects}/></section>;
+}
+
+
+function CaseStudyVisual({ path }: { path: string }) {
+  const project = projects.find((item) => path.endsWith(item.name.toLowerCase()));
+  if (!project) return null;
+  return <CaseStudyBook project={project}/>;
 }
 
 const services = [
@@ -154,25 +181,6 @@ function App({ pagePath = '/' }: { pagePath?: string }) {
     return () => window.clearTimeout(handle);
   }, []);
 
-  useEffect(() => {
-    const items = document.querySelectorAll<HTMLElement>('.section-block, .intro-strip, .why-section, .faq-section, .contact-layout, .project-card, .service-card, .process-step, .studio-note');
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
-    items.forEach((item, index) => {
-      item.classList.add('motion-ready');
-      item.style.setProperty('--reveal-index', String(index % 5));
-    });
-    const reveal = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('motion-visible');
-          reveal.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.12, rootMargin: '0px 0px -36px 0px' });
-    items.forEach((item) => reveal.observe(item));
-    return () => reveal.disconnect();
-  }, []);
-
   const closeMenu = () => setMobileOpen(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -226,14 +234,15 @@ function App({ pagePath = '/' }: { pagePath?: string }) {
           {mobileOpen ? <X size={21} /> : <Menu size={21} />}
         </button>
         <nav id="primary-navigation" className={`main-nav${mobileOpen ? ' main-nav--open' : ''}`} aria-label="Main navigation">
-          <a href="/work" onClick={closeMenu}>Work</a>
-          <a href="/services" onClick={closeMenu}>Services</a>
-          <a href="/studio" onClick={closeMenu}>Studio</a>
+          <a href="/work/" onClick={closeMenu}>Work</a>
+          <a href="/services/" onClick={closeMenu}>Services</a>
+          <a href="/studio/" onClick={closeMenu}>Studio</a>
           <a href="/#process" onClick={closeMenu}>Process</a>
           <a href="/#faq" onClick={closeMenu}>FAQ</a>
-          <a className="nav-cta" href="/contact" onClick={closeMenu}>Start a project <ArrowUpRight size={15} /></a>
+          <a className="nav-cta" data-ripple href="/contact/" onClick={closeMenu}>Start a project <ArrowUpRight size={15} /></a>
         </nav>
       </header>
+      <MotionProvider />
 
       {pagePath !== '/' && pagePath !== '/privacy.html' ? <ContentPage path={pagePath} formProps={{ onSubmit: handleSubmit, submitting: isSubmitting, sent, error }} /> : <main id="main-content">
         <section className="hero section-wrap" id="home">
@@ -243,7 +252,7 @@ function App({ pagePath = '/' }: { pagePath?: string }) {
             <p className="hero-manifesto">GOOD IDEAS. <em>BIG ENERGY.</em></p>
             <p className="hero-description">We shape clear, useful digital experiences across web, AI and creative — from first thought to final detail.</p>
             <div className="hero-actions">
-              <a className="button button-primary" href="#contact">Start a project <ArrowUpRight size={17} /></a>
+              <a className="button button-primary" data-ripple href="#contact">Start a project <ArrowUpRight size={17} /></a>
               <a className="text-link" href="#work">Explore our work <ArrowDownRight size={16} /></a>
             </div>
             <div className="hero-footnote"><span className="tiny-star">✳</span> THOUGHTFUL BY DESIGN. BUILT TO WORK.</div>
@@ -270,7 +279,7 @@ function App({ pagePath = '/' }: { pagePath?: string }) {
           </div>
           <div className="services-grid">
             {services.map(({ number, icon: Icon, title, description, tags }) => (
-              <article className="service-card" key={number}>
+              <article className="service-card" data-motion-tilt key={number}>
                 <div className="service-card__top"><span className="card-number">{number}</span><span className="service-icon"><Icon size={20} strokeWidth={1.6}/></span></div>
                 <h3>{title}</h3><p>{description}</p>
                 <div className="tag-list">{tags.map(tag => <span key={tag}>{tag}</span>)}</div>
@@ -288,14 +297,8 @@ function App({ pagePath = '/' }: { pagePath?: string }) {
             </div>
             <div className="projects-grid">
               {projects.map(project => (
-                <article className="project-card" key={project.index}>
-                  <div className={`project-visual project-visual--${project.style}`}>
-                    <div className="project-visual__noise" />
-                    <div className="project-visual__top"><span>{project.name}</span><span>{project.index} / 03</span></div>
-                    {project.style === 'fitness' && <div className="fitness-composition"><span className="fitness-kicker">MOVE WITH PURPOSE</span><span className="fitness-title">TRAIN<br/><i>YOUR WAY.</i></span><div className="fitness-lines"/><span className="visual-pill">MEMBERSHIPS · CLASSES · COACHING</span></div>}
-                    {project.style === 'workflow' && <div className="workflow-composition"><div className="flow-node flow-node--a"><span className="flow-node__icon"><Layers3 size={16}/></span><b>New enquiry</b><small>Form received</small></div><div className="flow-connector"/><div className="flow-node flow-node--b"><span className="flow-node__icon"><Workflow size={16}/></span><b>Organise</b><small>Route to the right place</small></div><div className="flow-connector"/><div className="flow-node flow-node--c"><span className="flow-node__icon"><Check size={16}/></span><b>Follow up</b><small>Team notified</small></div></div>}
-                    {project.style === 'creative' && <div className="creative-composition"><span className="creative-kicker">FORME / IDENTITY STUDY</span><span className="creative-serif">Form<br/><i>follows</i><br/>feeling.</span><div className="creative-swatches"><i/><i/><i/><i/></div><span className="creative-caption">A SYSTEM FOR A DISTINCT POINT OF VIEW.</span></div>}
-                  </div>
+                <article className="project-card" data-motion-tilt key={project.index}>
+                  <ProjectArtwork project={project} flashlight={project.style === 'workflow'} />
                   <div className="project-meta"><span>{project.kind}</span><span>{project.label}</span></div>
                   <h3>{project.title}</h3><p>{project.description}</p><details className="project-details"><summary>Explore concept details <ArrowUpRight size={14}/></summary><div><p><b>Objective</b>{project.description}</p><p><b>Approach</b>{project.approach}</p><p><b>Services</b>{project.label}</p></div></details>
                 </article>
@@ -330,7 +333,7 @@ function App({ pagePath = '/' }: { pagePath?: string }) {
       <footer className="site-footer section-wrap">
         <a href="/" className="brand-lockup brand-lockup--footer"><BrandMark small/><span className="brand-wordmark">CULT<span>STUDIO</span><small>DIGITAL · TECH · CREATIVE</small></span></a>
         <span className="footer-note">Ideas into digital experiences.</span>
-        <div className="footer-links"><a href="/work">Work</a><a href="/services">Services</a><a href="/studio">Studio</a><a href="/#faq">FAQ</a><a href="/contact">Contact</a><a href="/privacy.html">Privacy</a></div>
+        <div className="footer-links"><a href="/work/">Work</a><a href="/services/">Services</a><a href="/studio/">Studio</a><a href="/#faq">FAQ</a><a href="/contact/">Contact</a><a href="/privacy.html">Privacy</a></div>
         <span className="copyright">© {new Date().getFullYear()} CultStudio</span>
       </footer>
     </div>
