@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
   ArrowDownRight,
   ArrowRight,
@@ -13,7 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { Analytics } from '@vercel/analytics/react';
-import { FORMSPREE_FORM_ID } from './config';
+import { GOOGLE_CLIENT_ID } from './config';
 import MotionProvider from './components/motion/MotionProvider';
 import AgenticWorkflow from './components/motion/AgenticWorkflow';
 import ProjectArtwork from './components/motion/ProjectArtwork';
@@ -38,23 +38,80 @@ const pageContent: Record<string, { title: string; description: string; intro: s
   '/studio': { title: 'A small studio for big ideas.', description: 'Learn about CultStudio’s philosophy and approach to creative technology.', intro: 'CultStudio brings design, engineering, automation and creative thinking into one collaborative studio. We care about ideas that look considered and work in real life.', points: ['Start with the people using the experience.', 'Make scope, trade-offs and next steps clear.', 'Bring design and implementation into the same conversation.', 'Treat the details as part of the whole experience.'], label: 'ABOUT CULTSTUDIO' },
 };
 
-function ContactForm({ onSubmit, submitting, sent, error, id = 'contact-form' }: { onSubmit: (event: FormEvent<HTMLFormElement>) => void; submitting: boolean; sent: boolean; error: string; id?: string }) {
+declare global {
+  interface Window {
+    google?: {
+      accounts: {
+        id: {
+          initialize: (options: { client_id: string; callback: (response: { credential: string }) => void; auto_select?: boolean }) => void;
+          renderButton: (element: HTMLElement, options: { theme: string; size: string; text: string; shape: string; width: number }) => void;
+        };
+      };
+    };
+  }
+}
+
+function GoogleSignInButton({ onCredential, disabled }: { onCredential: (credential: string) => void; disabled: boolean }) {
+  const buttonRef = useRef<HTMLDivElement>(null);
+  const [loadError, setLoadError] = useState(false);
+  useEffect(() => {
+    if (!GOOGLE_CLIENT_ID || !buttonRef.current) return;
+    let active = true;
+    const render = () => {
+      if (!active || !buttonRef.current || !window.google) return;
+      window.google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: ({ credential }) => { if (active) onCredential(credential); },
+        auto_select: false,
+      });
+      window.google.accounts.id.renderButton(buttonRef.current, { theme: 'outline', size: 'large', text: 'signin_with', shape: 'rectangular', width: Math.min(320, buttonRef.current.clientWidth || 320) });
+    };
+    const fail = () => setLoadError(true);
+    let script = document.querySelector<HTMLScriptElement>('script[data-google-identity]');
+    if (!script) {
+      script = document.createElement('script');
+      script.src = 'https://accounts.google.com/gsi/client';
+      script.async = true;
+      script.defer = true;
+      script.dataset.googleIdentity = 'true';
+      document.head.append(script);
+    }
+    if (window.google) render();
+    else {
+      script.addEventListener('load', render, { once: true });
+      script.addEventListener('error', fail, { once: true });
+    }
+    return () => { active = false; script?.removeEventListener('load', render); script?.removeEventListener('error', fail); };
+  }, [onCredential]);
+
+  if (!GOOGLE_CLIENT_ID) return <p className="google-signin__setup">Google sign-in is not configured yet. Please try again later.</p>;
+  return <div className={`google-signin${disabled ? ' google-signin--disabled' : ''}`} aria-label="Sign in with Google">
+    <div ref={buttonRef} />
+    {disabled && <span className="google-signin__cover" aria-hidden="true" />}
+    {loadError && <p className="google-signin__setup" role="alert">Google sign-in could not load. Check your connection and try again.</p>}
+  </div>;
+}
+
+function ContactForm({ onSubmit, onGoogleCredential, verifiedEmail, verifying, submitting, sent, error, id = 'contact-form' }: { onSubmit: (event: FormEvent<HTMLFormElement>) => void; onGoogleCredential: (credential: string) => void; verifiedEmail: string; verifying: boolean; submitting: boolean; sent: boolean; error: string; id?: string }) {
   return <form id={id} className="contact-form" onSubmit={onSubmit} aria-busy={submitting}>
-    <div className="form-heading"><span>PROJECT ENQUIRY</span><span>SECURE FORM</span></div>
+    <div className="form-heading"><span>PROJECT ENQUIRY</span><span>GOOGLE VERIFIED</span></div>
     <label className="form-honeypot" aria-hidden="true">Leave this field empty<input name="_gotcha" type="text" tabIndex={-1} autoComplete="off" /></label>
-    <div className="form-row"><label>Your name<input required name="name" autoComplete="name" placeholder="Name" /></label><label>Your email<input required name="email" type="email" autoComplete="email" placeholder="you@company.com" /></label></div>
+    <div className="form-row"><label>Your name<input required name="name" autoComplete="name" placeholder="Name" /></label><label>Verified Gmail<input required name="email" type="email" autoComplete="email" value={verifiedEmail} readOnly placeholder="Sign in with Google first" /></label></div>
+    <div className="google-signin-step"><span className="google-signin-step__label">Verify your Gmail account</span><GoogleSignInButton onCredential={onGoogleCredential} disabled={verifying || submitting} /><p aria-live="polite" className="google-signin-step__status">{verifying ? 'Checking your Google account…' : verifiedEmail ? `Verified as ${verifiedEmail}` : 'Your project details are only sent after Google confirms your account.'}</p></div>
     <label>Business name <span className="optional-label">OPTIONAL</span><input name="company" autoComplete="organization" placeholder="Your business" /></label>
     <label>What do you need help with?<select name="service" defaultValue=""><option value="" disabled>Choose a service</option><option>Website or software</option><option>AI or automation</option><option>Digital marketing</option><option>Branding or creative</option><option>Not sure yet</option></select></label>
     <label>Estimated budget<select name="budget" defaultValue=""><option value="" disabled>Select a range (optional)</option><option>Under ₹10,000</option><option>₹10,000–₹25,000</option><option>₹25,000–₹50,000</option><option>₹50,000+</option><option>Need guidance</option></select></label>
     <label>Tell us about the project<textarea required name="details" rows={4} placeholder="A little context, your goals and what success looks like…" /></label>
-    <label className="consent-label"><input required type="checkbox" name="consent" /> I agree that CultStudio may use these details to respond, with Formspree processing this submission. <a href="/privacy.html">Privacy notice</a>.</label>
-    <button className="button button-primary form-submit" type="submit" disabled={submitting}>{submitting ? 'Sending…' : sent ? 'Send another enquiry' : 'Send project brief'} <ArrowUpRight size={17}/></button>
+    <label className="consent-label"><input required type="checkbox" name="consent" /> I agree that CultStudio may use these details to respond. Google verifies my sign-in and Formspree processes the enquiry. <a href="/privacy.html">Privacy notice</a>.</label>
+    <button className="button button-primary form-submit" type="submit" disabled={submitting || verifying || !verifiedEmail}>{submitting ? 'Sending…' : sent ? 'Send another enquiry' : 'Send project brief'} <ArrowUpRight size={17}/></button>
     {error && <p className="form-message form-message--error" role="alert">{error}</p>}{sent && <p className="form-message" role="status" aria-live="polite">Your enquiry was submitted successfully. We’ll be in touch.</p>}
-    <p className="form-privacy">Your submission is securely sent to Formspree and may be stored in its dashboard. See our <a href="/privacy.html">privacy notice</a>.</p>
+    <p className="form-privacy">Sign-in is verified by Google. Your enquiry is sent to Formspree and may be stored in its dashboard. See our <a href="/privacy.html">privacy notice</a>.</p>
   </form>;
 }
 
-function ContentPage({ path, formProps }: { path: string; formProps: { onSubmit: (event: FormEvent<HTMLFormElement>) => void; submitting: boolean; sent: boolean; error: string } }) {
+type ContactFormProps = { onSubmit: (event: FormEvent<HTMLFormElement>) => void; onGoogleCredential: (credential: string) => void; verifiedEmail: string; verifying: boolean; submitting: boolean; sent: boolean; error: string };
+
+function ContentPage({ path, formProps }: { path: string; formProps: ContactFormProps }) {
   const page = pageContent[path];
   if (!page) return <main id="main-content" className="route-page route-404"><p className="eyebrow">404 · PAGE NOT FOUND</p><h1>That page wandered off.</h1><p>Try the main pages or head back to the homepage.</p><a className="button button-primary" href="/">Back to CultStudio <ArrowRight size={16}/></a></main>;
   return <main id="main-content" className={`route-page${path === '/contact' ? ' route-page--contact' : ''}`}>
@@ -167,6 +224,9 @@ function App({ pagePath = '/' }: { pagePath?: string }) {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isVerifyingGoogle, setIsVerifyingGoogle] = useState(false);
+  const [verifiedEmail, setVerifiedEmail] = useState('');
+  const [googleCredential, setGoogleCredential] = useState('');
   const [sceneEnabled, setSceneEnabled] = useState(false);
 
   useEffect(() => {
@@ -184,38 +244,68 @@ function App({ pagePath = '/' }: { pagePath?: string }) {
 
   const closeMenu = () => setMobileOpen(false);
 
+  const handleGoogleCredential = useCallback(async (credential: string) => {
+    setError('');
+    setGoogleCredential('');
+    setVerifiedEmail('');
+    setIsVerifyingGoogle(true);
+    try {
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ action: 'verify', credential }),
+      });
+      const result = await response.json() as { email?: string; error?: string };
+      if (!response.ok || !result.email) {
+        setGoogleCredential('');
+        setVerifiedEmail('');
+        setError(result.error || 'Google could not verify this account. Please try again.');
+        return;
+      }
+      setGoogleCredential(credential);
+      setVerifiedEmail(result.email);
+    } catch {
+      setError('We could not verify your Google account. Check your connection and try again.');
+    } finally {
+      setIsVerifyingGoogle(false);
+    }
+  }, []);
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError('');
     setSent(false);
 
-    if (!FORMSPREE_FORM_ID) {
-      setError('The enquiry form is not connected yet. Add your Formspree form ID to VITE_FORMSPREE_FORM_ID.');
+    if (!googleCredential || !verifiedEmail) {
+      setError('Sign in with Google to verify your Gmail before sending the enquiry.');
       return;
     }
 
     const formElement = event.currentTarget;
     const formData = new FormData(formElement);
-    const name = String(formData.get('name') ?? '').trim();
-    formData.set('_subject', name ? 'CultStudio project enquiry — ' + name : 'CultStudio project enquiry');
+    const submission = Object.fromEntries(Array.from(formData.entries()).map(([key, value]) => [key, String(value)]));
+    submission.email = verifiedEmail;
 
     setIsSubmitting(true);
     try {
-      const response = await fetch('https://formspree.io/f/' + encodeURIComponent(FORMSPREE_FORM_ID), {
+      const response = await fetch('/api/contact', {
         method: 'POST',
-        headers: { Accept: 'application/json' },
-        body: formData,
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ action: 'submit', credential: googleCredential, submission }),
       });
 
       if (!response.ok) {
-        setError('Formspree could not accept this enquiry. Please check your form setup or try again shortly.');
+        const result = await response.json().catch(() => ({})) as { error?: string };
+        setError(result.error || 'We could not send this enquiry. Please try again shortly.');
         return;
       }
 
       formElement.reset();
+      setGoogleCredential('');
+      setVerifiedEmail('');
       setSent(true);
     } catch {
-      setError('We could not reach Formspree. Check your connection and try again.');
+      setError('We could not reach the enquiry service. Check your connection and try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -245,7 +335,7 @@ function App({ pagePath = '/' }: { pagePath?: string }) {
       </header>
       <MotionProvider />
 
-      {pagePath !== '/' && pagePath !== '/privacy.html' ? <ContentPage path={pagePath} formProps={{ onSubmit: handleSubmit, submitting: isSubmitting, sent, error }} /> : <main id="main-content">
+      {pagePath !== '/' && pagePath !== '/privacy.html' ? <ContentPage path={pagePath} formProps={{ onSubmit: handleSubmit, onGoogleCredential: handleGoogleCredential, verifiedEmail, verifying: isVerifyingGoogle, submitting: isSubmitting, sent, error }} /> : <main id="main-content">
         <section className="hero section-wrap" id="home">
           <div className="hero-copy">
             <div className="eyebrow"><span className="eyebrow-pulse" />INDEPENDENT CREATIVE TECHNOLOGY STUDIO</div>
@@ -326,7 +416,7 @@ function App({ pagePath = '/' }: { pagePath?: string }) {
         <section className="contact-section" id="contact">
           <div className="section-wrap contact-layout">
             <div className="contact-copy"><SectionLabel>HAVE SOMETHING IN MIND?</SectionLabel><h2>Let’s make<br/><em>it useful.</em></h2><p>Tell us a little about what you’re building, what’s getting in the way or what you want to improve. We’ll take it from there.</p><div className="contact-aside"><span className="contact-aside__icon"><Send size={17}/></span><span><b>Every good project starts with a conversation.</b><small>No pressure. Just a clear first step.</small></span></div></div>
-            <ContactForm onSubmit={handleSubmit} submitting={isSubmitting} sent={sent} error={error} />
+        <ContactForm onSubmit={handleSubmit} onGoogleCredential={handleGoogleCredential} verifiedEmail={verifiedEmail} verifying={isVerifyingGoogle} submitting={isSubmitting} sent={sent} error={error} />
           </div>
         </section>
       </main>}
