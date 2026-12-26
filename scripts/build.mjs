@@ -24,7 +24,7 @@ try {
   const { render } = await server.ssrLoadModule('/src/entry-server.tsx');
   const template = await readFile(resolve('dist/index.html'), 'utf8');
   const env = loadEnv('production', process.cwd(), 'VITE_');
-  const siteUrl = (env.VITE_SITE_URL || 'https://cultstudio.me').replace(/\/$/, '');
+  const siteUrl = (env.VITE_SITE_URL || 'https://www.cultstudio.me').replace(/\/$/, '');
   if (siteUrl) {
     const u = new URL(siteUrl);
     if (u.protocol !== 'https:' || u.pathname !== '/' || u.search || u.hash) throw new Error('VITE_SITE_URL must be an HTTPS origin without a path.');
