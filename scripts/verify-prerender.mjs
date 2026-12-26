@@ -1,7 +1,7 @@
 import { readFile, access } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
-const origin = 'https://cult-studio-tau.vercel.app';
+const origin = 'https://cultstudio.me';
 const expected = [
   ['/', 'WE MAKEDIGITALMATTER.', 'CultStudio — Ideas into digital experiences'],
   ['/services', 'Services with a point of view.', 'Services with a point of view — CultStudio'],

@@ -13,7 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { Analytics } from '@vercel/analytics/react';
-import { GOOGLE_CLIENT_ID } from './config';
+import { CONTACT_EMAIL, GOOGLE_CLIENT_ID } from './config';
 import MotionProvider from './components/motion/MotionProvider';
 import AgenticWorkflow from './components/motion/AgenticWorkflow';
 import ProjectArtwork from './components/motion/ProjectArtwork';
@@ -38,12 +38,19 @@ const pageContent: Record<string, { title: string; description: string; intro: s
   '/studio': { title: 'A small studio for big ideas.', description: 'Learn about CultStudio’s philosophy and approach to creative technology.', intro: 'CultStudio brings design, engineering, automation and creative thinking into one collaborative studio. We care about ideas that look considered and work in real life.', points: ['Start with the people using the experience.', 'Make scope, trade-offs and next steps clear.', 'Bring design and implementation into the same conversation.', 'Treat the details as part of the whole experience.'], label: 'ABOUT CULTSTUDIO' },
 };
 
+const serviceRoutes = [
+  '/services/web-development/',
+  '/services/ai-automation/',
+  '/services/digital-growth/',
+  '/services/creative-branding/',
+];
+
 declare global {
   interface Window {
     google?: {
       accounts: {
         id: {
-          initialize: (options: { client_id: string; callback: (response: { credential: string }) => void; auto_select?: boolean }) => void;
+          initialize: (options: { client_id: string; callback: (response: { credential: string }) => void; auto_select?: boolean; use_fedcm_for_button?: boolean }) => void;
           renderButton: (element: HTMLElement, options: { theme: string; size: string; text: string; shape: string; width: number }) => void;
         };
       };
@@ -63,6 +70,7 @@ function GoogleSignInButton({ onCredential, disabled }: { onCredential: (credent
         client_id: GOOGLE_CLIENT_ID,
         callback: ({ credential }) => { if (active) onCredential(credential); },
         auto_select: false,
+        use_fedcm_for_button: true,
       });
       window.google.accounts.id.renderButton(buttonRef.current, { theme: 'outline', size: 'large', text: 'signin_with', shape: 'rectangular', width: Math.min(320, buttonRef.current.clientWidth || 320) });
     };
@@ -111,7 +119,27 @@ function ContactForm({ onSubmit, onGoogleCredential, verifiedEmail, verifying, s
 
 type ContactFormProps = { onSubmit: (event: FormEvent<HTMLFormElement>) => void; onGoogleCredential: (credential: string) => void; verifiedEmail: string; verifying: boolean; submitting: boolean; sent: boolean; error: string };
 
+function PrivacyNotice() {
+  return <main id="main-content" className="route-page route-page--privacy">
+    <nav className="breadcrumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><span>Privacy notice</span></nav>
+    <article className="privacy-policy">
+      <h1>Privacy notice</h1>
+      <p>CultStudio uses Google Identity Services to confirm that a person signing in controls an existing Gmail account before the website accepts a project enquiry. Google provides the verified account email and sign-in response; the website does not ask for or store a Google password.</p>
+      <h2>Information collected</h2>
+      <p>After Google verifies your Gmail account, the form sends your verified email address, name, optional business name, selected service, optional budget, project description and consent response to Formspree so CultStudio can respond. Please do not include passwords, payment details or other sensitive information.</p>
+      <h2>How the information is used</h2>
+      <p>CultStudio uses the enquiry to respond about your project. Formspree processes the submission and stores it in the connected form account. Email notifications depend on that form’s settings. Submission retention depends on the Formspree plan and account settings.</p>
+      <h2>Third-party processing</h2>
+      <p>Google Identity Services and Formspree are external service providers. Their privacy notices explain how they handle information, including international processing and retention: <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">Google Privacy Policy</a> and <a href="https://formspree.io/legal/privacy-policy/" target="_blank" rel="noreferrer">Formspree Privacy Policy</a>.</p>
+      <h2>Questions or deletion requests</h2>
+      <p>Use the project enquiry form to contact CultStudio about information submitted through this website. Requests relating to data held by Formspree may also need to be made under its privacy policy.</p>
+      <p><a href="/">Return to the website</a></p>
+    </article>
+  </main>;
+}
+
 function ContentPage({ path, formProps }: { path: string; formProps: ContactFormProps }) {
+  if (path === '/privacy.html') return <PrivacyNotice />;
   const page = pageContent[path];
   if (!page) return <main id="main-content" className="route-page route-404"><p className="eyebrow">404 · PAGE NOT FOUND</p><h1>That page wandered off.</h1><p>Try the main pages or head back to the homepage.</p><a className="button button-primary" href="/">Back to CultStudio <ArrowRight size={16}/></a></main>;
   return <main id="main-content" className={`route-page${path === '/contact' ? ' route-page--contact' : ''}`}>
@@ -122,7 +150,7 @@ function ContentPage({ path, formProps }: { path: string; formProps: ContactForm
     </section>
     {path === '/services/ai-automation' && <section className="route-details"><SectionLabel>A WORKFLOW, MADE VISIBLE</SectionLabel><AgenticWorkflow /></section>}
     {path === '/work' && <ProjectGallery />}
-    {path === '/contact' ? <section className="contact-section route-contact-section"><div className="contact-layout"><div className="contact-copy"><SectionLabel>LET’S START WITH THE IDEA</SectionLabel><h2>Tell us<br/><em>what’s next.</em></h2><p>Share the goal, challenge, or early thought. We’ll respond using the contact details you provide.</p><p><a href="mailto:cultstudio16@gmail.com">cultstudio16@gmail.com</a></p></div><ContactForm {...formProps} id="contact-page-form" /></div></section> : <section className="route-details"><SectionLabel>THE DETAILS</SectionLabel><div className="route-detail-grid">{page.points.map((point, index) => <article key={point}><span>{String(index + 1).padStart(2, '0')}</span><p>{point}</p></article>)}</div></section>}
+    {path === '/contact' ? <section className="contact-section route-contact-section"><div className="contact-layout"><div className="contact-copy"><SectionLabel>LET’S START WITH THE IDEA</SectionLabel><h2>Tell us<br/><em>what’s next.</em></h2><p>Share the goal, challenge, or early thought. We’ll respond using the contact details you provide.</p><p><a href="mailto:cultstudio16@gmail.com">cultstudio16@gmail.com</a></p></div><ContactForm {...formProps} id="contact-page-form" /></div></section> : <section className="route-details"><SectionLabel>THE DETAILS</SectionLabel><div className="route-detail-grid">{page.points.map((point, index) => <article className={path === '/services' ? 'route-detail-card--linked' : undefined} key={point}><span>{String(index + 1).padStart(2, '0')}</span><p>{point}</p>{path === '/services' && serviceRoutes[index] && <a className="route-detail-link" href={serviceRoutes[index]} aria-label={`Explore ${point.split(' — ')[0]}`} />}</article>)}</div></section>}
     {path.startsWith('/work/') && <CaseStudyVisual path={path} />}
     <section className="route-cta"><p>Have a question or an idea taking shape?</p><a data-ripple href="/contact/">Let’s talk <ArrowUpRight size={17}/></a></section>
   </main>;
@@ -212,7 +240,7 @@ const steps = [
 ];
 
 function BrandMark({ small = false }: { small?: boolean }) {
-  return <img className={`brand-mark${small ? ' brand-mark--small' : ''}`} src="/assets/cultstudio-logo-64.webp" srcSet="/assets/cultstudio-logo-64.webp 64w, /assets/cultstudio-logo-128.webp 128w" sizes={small ? '40px' : '58px'} width={small ? 40 : 58} height={small ? 40 : 58} alt="" aria-hidden="true" />;
+  return <span className={`brand-mark${small ? ' brand-mark--small' : ''}`} aria-hidden="true"><span>C</span></span>;
 }
 
 function SectionLabel({ children }: { children: ReactNode }) {
@@ -315,7 +343,7 @@ function App({ pagePath = '/' }: { pagePath?: string }) {
     <>
     <a className="skip-link" href="#main-content">Skip to content</a>
     <div className="site-shell">
-      <div className="topline"><span>DESIGN · ENGINEERING · AUTOMATION</span><span>INDEPENDENT CREATIVE TECHNOLOGY STUDIO</span></div>
+      <div className="topline"><span>DESIGN · ENGINEERING · AUTOMATION</span><span>INDIA · GLOBAL</span></div>
       <header className="site-header">
         <a href="/" className="brand-lockup" onClick={closeMenu}>
           <BrandMark />
@@ -335,7 +363,7 @@ function App({ pagePath = '/' }: { pagePath?: string }) {
       </header>
       <MotionProvider />
 
-      {pagePath !== '/' && pagePath !== '/privacy.html' ? <ContentPage path={pagePath} formProps={{ onSubmit: handleSubmit, onGoogleCredential: handleGoogleCredential, verifiedEmail, verifying: isVerifyingGoogle, submitting: isSubmitting, sent, error }} /> : <main id="main-content">
+      {pagePath !== '/' ? <ContentPage path={pagePath} formProps={{ onSubmit: handleSubmit, onGoogleCredential: handleGoogleCredential, verifiedEmail, verifying: isVerifyingGoogle, submitting: isSubmitting, sent, error }} /> : <main id="main-content">
         <section className="hero section-wrap" id="home">
           <div className="hero-copy">
             <div className="eyebrow"><span className="eyebrow-pulse" />INDEPENDENT CREATIVE TECHNOLOGY STUDIO</div>
@@ -415,7 +443,7 @@ function App({ pagePath = '/' }: { pagePath?: string }) {
 
         <section className="contact-section" id="contact">
           <div className="section-wrap contact-layout">
-            <div className="contact-copy"><SectionLabel>HAVE SOMETHING IN MIND?</SectionLabel><h2>Let’s make<br/><em>it useful.</em></h2><p>Tell us a little about what you’re building, what’s getting in the way or what you want to improve. We’ll take it from there.</p><div className="contact-aside"><span className="contact-aside__icon"><Send size={17}/></span><span><b>Every good project starts with a conversation.</b><small>No pressure. Just a clear first step.</small></span></div></div>
+            <div className="contact-copy"><SectionLabel>HAVE SOMETHING IN MIND?</SectionLabel><h2>Let’s make<br/><em>it useful.</em></h2><p>Tell us a little about what you’re building, what’s getting in the way or what you want to improve. We’ll take it from there.</p><p className="contact-email"><a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p><div className="contact-aside"><span className="contact-aside__icon"><Send size={17}/></span><span><b>Every good project starts with a conversation.</b><small>No pressure. Just a clear first step.</small></span></div></div>
         <ContactForm onSubmit={handleSubmit} onGoogleCredential={handleGoogleCredential} verifiedEmail={verifiedEmail} verifying={isVerifyingGoogle} submitting={isSubmitting} sent={sent} error={error} />
           </div>
         </section>
@@ -424,7 +452,7 @@ function App({ pagePath = '/' }: { pagePath?: string }) {
       <footer className="site-footer section-wrap">
         <a href="/" className="brand-lockup brand-lockup--footer"><BrandMark small/><span className="brand-wordmark">CULT<span>STUDIO</span><small>DIGITAL · TECH · CREATIVE</small></span></a>
         <span className="footer-note">Ideas into digital experiences.</span>
-        <div className="footer-links"><a href="/work/">Work</a><a href="/services/">Services</a><a href="/studio/">Studio</a><a href="/#faq">FAQ</a><a href="/contact/">Contact</a><a href="/privacy.html">Privacy</a></div>
+        <div className="footer-links"><a href="/work/">Work</a><a href="/services/">Services</a><a href="/studio/">Studio</a><a href="/#faq">FAQ</a><a href="/contact/">Contact</a><a href="/privacy.html">Privacy</a><a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></div>
         <span className="copyright">© {new Date().getFullYear()} CultStudio</span>
       </footer>
       <Analytics />

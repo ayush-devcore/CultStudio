@@ -16,7 +16,7 @@ Open the local URL printed by Vercel. Use Vercel's local runtime to test `/api/c
 ## Configure before launch
 
 1. Contact submissions now require Google Identity Services sign-in with a verified Gmail account. Create an OAuth Web Client ID in Google Cloud and authorize the production and preview site origins. Set `VITE_GOOGLE_CLIENT_ID` for the browser and `GOOGLE_CLIENT_ID` for the Vercel function to the same client ID. Set `FORMSPREE_FORM_ID` server-side if you are not using the existing form ID. The form is proxied through `/api/contact`, which verifies Google's signed token before forwarding the enquiry. Do not put secrets in `VITE_` variables.
-2. Set `VITE_SITE_URL` to the final HTTPS site origin before launch. The build uses it for canonical and Open Graph URLs, Organization/ProfessionalService JSON-LD, and sitemap entries. If unset, the build currently falls back to `https://cult-studio-tau.vercel.app`; replace that fallback when the production domain is confirmed.
+2. Set `VITE_SITE_URL` to the final HTTPS site origin before launch. The build uses it for canonical and Open Graph URLs, Organization/ProfessionalService JSON-LD, and sitemap entries. If unset, the build falls back to `https://cultstudio.me`.
 3. Keep the project tiles labelled as concept explorations until real client work is approved for publication. Add only verified contact and social details.
 4. Review the privacy notice against the actual business process and applicable requirements before launch.
 

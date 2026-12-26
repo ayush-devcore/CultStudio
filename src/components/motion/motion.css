@@ -82,7 +82,7 @@
 .project-carousel__cylinder { position:absolute; inset:0; transform-style:preserve-3d; }
 .project-carousel__card { position:absolute; left:50%; top:50%; translate:-50% -50%; width:min(600px,62%); min-height:420px; display:flex; flex-direction:column; gap:10px; padding:14px; border:2px solid #171717; background:#f6f0e4; color:#171717; box-shadow:7px 8px 0 #171717; backface-visibility:hidden; transform-style:preserve-3d; transition:transform .68s cubic-bezier(.2,.7,.2,1),opacity .45s ease,box-shadow .3s ease; }
 .project-carousel__card[data-active="true"] { z-index:2; box-shadow:10px 12px 0 #171717; }
-.project-carousel__card[aria-hidden="true"] { opacity:.78; pointer-events:none; }
+.project-carousel__card[aria-hidden="true"] { opacity:.78; pointer-events:auto; }
 .project-carousel__card .project-visual { width:100%; aspect-ratio:1.28 / 1; flex:0 0 auto; }
 .project-carousel__meta { margin-top:2px; font-size:9px; font-weight:800; letter-spacing:.12em; }
 .project-carousel__card strong { font:900 clamp(28px,3.3vw,43px)/.9 'Space Grotesk',sans-serif; letter-spacing:-.065em; }

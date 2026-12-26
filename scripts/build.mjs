@@ -24,7 +24,7 @@ try {
   const { render } = await server.ssrLoadModule('/src/entry-server.tsx');
   const template = await readFile(resolve('dist/index.html'), 'utf8');
   const env = loadEnv('production', process.cwd(), 'VITE_');
-  const siteUrl = (env.VITE_SITE_URL || 'https://cult-studio-tau.vercel.app').replace(/\/$/, '');
+  const siteUrl = (env.VITE_SITE_URL || 'https://cultstudio.me').replace(/\/$/, '');
   if (siteUrl) {
     const u = new URL(siteUrl);
     if (u.protocol !== 'https:' || u.pathname !== '/' || u.search || u.hash) throw new Error('VITE_SITE_URL must be an HTTPS origin without a path.');
@@ -67,9 +67,13 @@ try {
     const robots = (await readFile(robotsFile, 'utf8')).replace(/^Sitemap:.*\r?\n/gm, '').trim();
     await writeFile(robotsFile, `${robots}\nSitemap: ${siteUrl}/sitemap.xml\n`);
     const privacyPath = resolve('dist/privacy.html');
-    let privacy = await readFile(privacyPath, 'utf8');
-    privacy = privacy.replace(/\s*<link rel="canonical"[^>]*>/g, '');
-    privacy = privacy.replace('</head>', `    <link rel="canonical" href="${siteUrl}/privacy.html" />\n  </head>`);
+    let privacy = template.replace('<div id="root"></div>', `<div id="root">${render('/privacy.html')}</div>`)
+      .replace(/<title>[^<]*<\/title>/, '<title>Privacy Notice — CultStudio</title>')
+      .replace(/<meta name="description" content="[^"]*"\s*\/>/, '<meta name="description" content="How CultStudio handles information shared through project enquiries." />')
+      .replace(/<meta property="og:title" content="[^"]*"\s*\/>/, '<meta property="og:title" content="Privacy Notice — CultStudio" />')
+      .replace(/<meta property="og:description" content="[^"]*"\s*\/>/, '<meta property="og:description" content="How CultStudio handles information shared through project enquiries." />')
+      .replace(/\s*<link rel="canonical"[^>]*>/g, '').replace(/\s*<meta property="og:url"[^>]*>/g, '');
+    privacy = privacy.replace('</head>', `    <link rel="canonical" href="${siteUrl}/privacy.html" />\n    <meta property="og:url" content="${siteUrl}/privacy.html" />\n  </head>`);
     await writeFile(privacyPath, privacy);
   }
 } finally { await server.close(); }
