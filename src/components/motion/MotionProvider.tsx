@@ -1,43 +1,119 @@
 import { useEffect } from 'react';
+import Lenis from 'lenis';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
-/** Progressive enhancement for scroll reveals, gentle pointer depth and press ripples. */
-export default function MotionProvider() {
+gsap.registerPlugin(ScrollTrigger);
+
+/** Progressive enhancement for Lenis scrolling, ScrollTrigger motion, pointer depth and press ripples. */
+export default function MotionProvider({ routeKey }: { routeKey: string }) {
   useEffect(() => {
     const root = document.documentElement;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
     root.classList.add('motion-enhanced');
 
     const revealItems = Array.from(document.querySelectorAll<HTMLElement>([
-      '.hero-copy', '.intro-strip', '.section-block', '.why-section', '.faq-section',
-      '.contact-layout', '.route-hero', '.route-details', '.route-cta', '.studio-note',
+      '.intro-strip', '.section-block', '.service-card', '.process-step', '.project-card',
+      '.why-section', '.faq-section', '.contact-layout', '.route-details', '.route-cta', '.studio-note',
     ].join(',')));
     const ambientAnimations = Array.from(document.querySelectorAll<HTMLElement | SVGElement>(
       '.studio-marquee__track, .agentic-workflow__flow',
     ));
     const flashlightTimers = new Map<HTMLElement, number>();
-    let revealObserver: IntersectionObserver | null = null;
+    const ownedTriggers: ScrollTrigger[] = [];
+    const ownedTimelines: gsap.core.Timeline[] = [];
     let ambientObserver: IntersectionObserver | null = null;
-    if (!reducedMotion.matches && 'IntersectionObserver' in window) {
-      revealObserver = new IntersectionObserver((entries) => entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('motion-visible');
-            revealObserver?.unobserve(entry.target);
-          }
-        }), { threshold: 0.12, rootMargin: '0px 0px -32px 0px' });
+    let lenis: Lenis | null = null;
+    let lenisTicker: ((time: number) => void) | null = null;
+    let stopLenisScroll: (() => void) | null = null;
+    let nativeProgressListener: (() => void) | null = null;
+
+    if ('IntersectionObserver' in window) {
       ambientObserver = new IntersectionObserver((entries) => entries.forEach((entry) => {
         const animatedElement = entry.target as HTMLElement | SVGElement;
         animatedElement.style.animationPlayState = entry.isIntersecting ? 'running' : 'paused';
       }), { threshold: 0.05 });
+      ambientAnimations.forEach((item) => ambientObserver?.observe(item));
     }
 
-    revealItems.forEach((item, index) => {
-      item.style.setProperty('--motion-order', String(index % 5));
-      if (revealObserver) {
-        item.classList.add('motion-ready');
-        revealObserver.observe(item);
+    const progressBar = document.querySelector<HTMLElement>('.scroll-progress__bar');
+    const heroArt = document.querySelector<HTMLElement>('.hero-art');
+    const updateProgress = (progress: number) => {
+      progressBar?.style.setProperty('transform', `scaleX(${Math.min(1, Math.max(0, progress))})`);
+    };
+    const updateNativeProgress = () => {
+      const scrollRange = Math.max(1, root.scrollHeight - window.innerHeight);
+      updateProgress(window.scrollY / scrollRange);
+    };
+
+    const clearScrollMotion = () => {
+      ownedTimelines.forEach((timeline) => timeline.kill());
+      ownedTimelines.length = 0;
+      ownedTriggers.forEach((trigger) => trigger.kill());
+      ownedTriggers.length = 0;
+      if (stopLenisScroll) stopLenisScroll();
+      stopLenisScroll = null;
+      if (lenisTicker) gsap.ticker.remove(lenisTicker);
+      lenisTicker = null;
+      lenis?.destroy();
+      lenis = null;
+      if (nativeProgressListener) {
+        window.removeEventListener('scroll', nativeProgressListener);
+        window.removeEventListener('resize', nativeProgressListener);
+        nativeProgressListener = null;
       }
-    });
-    ambientAnimations.forEach((item) => ambientObserver?.observe(item));
+      gsap.ticker.sleep();
+    };
+
+    const setupScrollMotion = () => {
+      clearScrollMotion();
+      if (reducedMotion.matches) {
+        updateNativeProgress();
+        nativeProgressListener = updateNativeProgress;
+        window.addEventListener('scroll', nativeProgressListener, { passive: true });
+        window.addEventListener('resize', nativeProgressListener, { passive: true });
+        revealItems.forEach((item) => item.classList.add('motion-visible'));
+        return;
+      }
+
+      lenis = new Lenis({ autoRaf: false, anchors: true, smoothWheel: true });
+      stopLenisScroll = lenis.on('scroll', (event) => {
+        updateProgress(event.progress);
+        ScrollTrigger.update();
+      });
+      lenisTicker = (time) => lenis?.raf(time * 1000);
+      gsap.ticker.add(lenisTicker);
+
+      revealItems.forEach((item, index) => {
+        item.style.setProperty('--motion-order', String(index % 5));
+        item.classList.add('motion-ready');
+        ownedTriggers.push(ScrollTrigger.create({
+          trigger: item,
+          start: 'top 90%',
+          onEnter: () => item.classList.add('motion-visible'),
+          onEnterBack: () => item.classList.add('motion-visible'),
+          onLeaveBack: () => item.classList.remove('motion-visible'),
+        }));
+      });
+
+      for (const selector of ['.services-grid > .service-card', '.process-grid > .process-step']) {
+        const cards = Array.from(document.querySelectorAll<HTMLElement>(selector));
+        cards.forEach((card, index) => card.style.setProperty('--reveal-delay', `${Math.min(index, 4) * 55}ms`));
+      }
+
+      if (heroArt) {
+        const parallax = gsap.timeline({
+          scrollTrigger: { trigger: heroArt, start: 'top bottom', end: 'bottom top', scrub: 0.8 },
+        });
+        ownedTimelines.push(parallax);
+        parallax.to(heroArt, { '--parallax-art-y': '-10px', ease: 'none' }, 0)
+          .to(heroArt, { '--parallax-scene-y': '-22px', ease: 'none' }, 0)
+          .to(heroArt, { '--parallax-badge-y': '-14px', ease: 'none' }, 0);
+        if (parallax.scrollTrigger) ownedTriggers.push(parallax.scrollTrigger);
+      }
+      ScrollTrigger.refresh();
+    };
 
     const onPointerMove = (event: PointerEvent) => {
       if (reducedMotion.matches) return;
@@ -49,7 +125,7 @@ export default function MotionProvider() {
         visual.style.setProperty('--light-y', `${((event.clientY - bounds.top) / bounds.height) * 100}%`);
         if (event.pointerType !== 'mouse') visual.classList.add('flashlight-active');
       }
-      if (event.pointerType !== 'mouse') return;
+      if (event.pointerType !== 'mouse' || !finePointer.matches) return;
       const hero = eventTarget.closest<HTMLElement>('.hero');
       if (hero) {
         const bounds = hero.getBoundingClientRect();
@@ -59,6 +135,10 @@ export default function MotionProvider() {
         art?.style.setProperty('--grid-rotate-x', `${62 + (0.5 - y) * 3}deg`);
         art?.style.setProperty('--grid-rotate-z', `${-8 + (x - 0.5) * 2}deg`);
         art?.style.setProperty('--scene-shift-x', `${(x - 0.5) * 10}px`);
+        art?.style.setProperty('--scene-tilt-x', `${(0.5 - y) * 1.4}deg`);
+        art?.style.setProperty('--scene-tilt-y', `${(x - 0.5) * 1.8}deg`);
+        art?.style.setProperty('--art-tilt-x', `${(0.5 - y) * 0.65}deg`);
+        art?.style.setProperty('--art-tilt-y', `${(x - 0.5) * 0.85}deg`);
         hero.style.setProperty('--follow-x', `${(x - 0.5) * 7}px`);
       }
       const target = eventTarget.closest<HTMLElement>('[data-motion-tilt], .hero-art');
@@ -90,7 +170,14 @@ export default function MotionProvider() {
         target.style.removeProperty('--pointer-x');
         target.style.removeProperty('--pointer-y');
       }
-      if (target.matches?.('.hero')) target.style.removeProperty('--follow-x');
+      if (target.matches?.('.hero-art')) {
+        ['--scene-tilt-x', '--scene-tilt-y', '--art-tilt-x', '--art-tilt-y', '--scene-shift-x'].forEach((property) => target.style.removeProperty(property));
+      }
+      if (target.matches?.('.hero')) {
+        target.style.removeProperty('--follow-x');
+        const art = target.querySelector<HTMLElement>('.hero-art');
+        ['--grid-rotate-x', '--grid-rotate-z', '--scene-shift-x', '--scene-tilt-x', '--scene-tilt-y', '--art-tilt-x', '--art-tilt-y'].forEach((property) => art?.style.removeProperty(property));
+      }
     };
     const onPress = (event: PointerEvent) => {
       if (reducedMotion.matches) return;
@@ -111,16 +198,20 @@ export default function MotionProvider() {
       requestAnimationFrame(() => target.classList.add('ripple-active'));
     };
     const onMotionPreference = () => {
+      setupScrollMotion();
       if (reducedMotion.matches) {
-        revealObserver?.disconnect();
         ambientObserver?.disconnect();
         ambientAnimations.forEach((item) => { item.style.animationPlayState = 'paused'; });
         revealItems.forEach((item) => item.classList.add('motion-visible'));
+        if (heroArt) {
+          ['--parallax-art-y', '--parallax-scene-y', '--parallax-badge-y', '--scene-tilt-x', '--scene-tilt-y', '--art-tilt-x', '--art-tilt-y', '--scene-shift-x', '--grid-rotate-x', '--grid-rotate-z'].forEach((property) => heroArt.style.removeProperty(property));
+        }
       } else {
         ambientAnimations.forEach((item) => ambientObserver?.observe(item));
       }
     };
 
+    setupScrollMotion();
     document.addEventListener('pointermove', onPointerMove, { passive: true });
     document.addEventListener('pointerleave', onPointerLeave, { passive: true, capture: true });
     document.addEventListener('pointerup', onPointerUp, { passive: true });
@@ -129,7 +220,7 @@ export default function MotionProvider() {
     reducedMotion.addEventListener('change', onMotionPreference);
 
     return () => {
-      revealObserver?.disconnect();
+      clearScrollMotion();
       ambientObserver?.disconnect();
       ambientAnimations.forEach((item) => item.style.removeProperty('animation-play-state'));
       document.removeEventListener('pointermove', onPointerMove);
@@ -140,9 +231,14 @@ export default function MotionProvider() {
       flashlightTimers.forEach((timer) => window.clearTimeout(timer));
       flashlightTimers.clear();
       reducedMotion.removeEventListener('change', onMotionPreference);
+      revealItems.forEach((item) => {
+        item.classList.remove('motion-ready', 'motion-visible');
+        item.style.removeProperty('--motion-order');
+        item.style.removeProperty('--reveal-delay');
+      });
       root.classList.remove('motion-enhanced');
     };
-  }, []);
+  }, [routeKey]);
 
   return null;
 }

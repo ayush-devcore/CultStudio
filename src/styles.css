@@ -450,8 +450,8 @@ main { display: block; }
 .project-card:hover { transform: translateY(-5px) rotateX(1deg); box-shadow: 0 20px 48px rgba(23,35,55,.09); }
 .project-visual { transition: transform .45s cubic-bezier(.2,.7,.2,1); }
 .project-card:hover .project-visual { transform: scale(.99); }
-.motion-ready { opacity: 0; transform: translateY(20px); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1); }
-.motion-ready.motion-visible { opacity: 1; transform: translateY(0); }
+.motion-ready { opacity: 0; translate: 0 20px; transition: opacity .7s ease, translate .7s cubic-bezier(.2,.7,.2,1); }
+.motion-ready.motion-visible { opacity: 1; translate: 0 0; }
 .service-card.motion-ready, .project-card.motion-ready, .process-step.motion-ready { transition-delay: var(--reveal-delay, 0ms); }
 .services-grid .service-card:nth-child(2), .projects-grid .project-card:nth-child(2), .process-grid .process-step:nth-child(2) { --reveal-delay: 70ms; }
 .services-grid .service-card:nth-child(3), .projects-grid .project-card:nth-child(3), .process-grid .process-step:nth-child(3) { --reveal-delay: 140ms; }
@@ -688,9 +688,9 @@ body { background:var(--paper); color:var(--ink); }
 @media(prefers-reduced-motion:reduce) { .studio-marquee__track { animation:none; } }
 
 /* Motion and graphic utilities shared by the homepage */
-.motion-ready { clip-path:inset(0 0 0 0); transition:opacity .7s ease,transform .7s cubic-bezier(.2,.75,.2,1),clip-path .75s cubic-bezier(.2,.75,.2,1); transition-delay:calc(var(--reveal-index,0) * 45ms); }
-.motion-ready:not(.motion-visible) { opacity:0; transform:translateY(24px); clip-path:inset(0 0 8% 0); }
-.motion-ready.motion-visible { opacity:1; transform:translateY(0); clip-path:inset(0); }
+.motion-ready { transition:opacity .7s ease,translate .7s cubic-bezier(.2,.75,.2,1); transition-delay:calc(var(--reveal-index,0) * 45ms); }
+.motion-ready:not(.motion-visible) { opacity:0; translate:0 24px; }
+.motion-ready.motion-visible { opacity:1; translate:0 0; }
 .hero-copy > * { animation:hero-enter .7s cubic-bezier(.2,.75,.2,1) both; }
 .hero-copy > *:nth-child(1) { animation-delay:80ms; }
 .hero-copy > *:nth-child(2) { animation-delay:160ms; }
@@ -723,7 +723,7 @@ body { background:var(--paper); color:var(--ink); }
 }
 @media(prefers-reduced-motion:reduce) {
  .motion-ready,.hero-copy > *, .studio-marquee__track { animation:none!important;transition:none!important; }
- .motion-ready:not(.motion-visible) { opacity:1;transform:none;clip-path:none; }
+ .motion-ready:not(.motion-visible) { opacity:1;translate:none; }
 }
 
 /* Focused responsive hero correction: keep the three poster lines intact */

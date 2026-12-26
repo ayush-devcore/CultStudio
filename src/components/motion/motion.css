@@ -6,8 +6,8 @@
 @keyframes route-out { to { opacity: 0; transform: scale(.992); } }
 @keyframes route-in { from { opacity: 0; transform: scale(1.008); } }
 
-.motion-enhanced .motion-ready { opacity: 0; clip-path: inset(0 0 9%); transform: translateY(20px); transition: opacity .65s ease, transform .65s cubic-bezier(.2,.7,.2,1), clip-path .65s ease; transition-delay: calc(var(--motion-order, 0) * 45ms); }
-.motion-enhanced .motion-ready.motion-visible { opacity: 1; clip-path: inset(0); transform: none; }
+.motion-enhanced .motion-ready { opacity:0; clip-path:none; translate:0 20px; transition:opacity .65s ease,translate .65s cubic-bezier(.2,.7,.2,1); transition-delay:calc(var(--motion-order,0) * 45ms); }
+.motion-enhanced .motion-ready.motion-visible { opacity:1; clip-path:none; translate:0 0; }
 
 .hero-art { --grid-rotate-x: 62deg; --grid-rotate-z: -8deg; --scene-shift-x: 0px; }
 .hero-art::before { content: ''; position: absolute; inset: 4%; z-index: -1; pointer-events: none; opacity: .2; background-image: linear-gradient(rgba(23,23,23,.2) 1px,transparent 1px),linear-gradient(90deg,rgba(23,23,23,.2) 1px,transparent 1px); background-size: 34px 34px; transform: perspective(500px) rotateX(var(--grid-rotate-x)) rotateZ(var(--grid-rotate-z)) scale(1.35); transform-origin: center; mask-image: radial-gradient(ellipse,black,transparent 70%); }
@@ -193,7 +193,7 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
   ::view-transition-old(root), ::view-transition-new(root) { animation:none !important; }
-  .motion-enhanced .motion-ready { opacity:1; clip-path:none; transform:none; }
+  .motion-enhanced .motion-ready { opacity:1; clip-path:none; translate:none; }
   .photo-trail-preview { display:none !important; }
   .project-shatter i { display:none; }
   .project-visual--flashlight::after { opacity:0 !important; }
@@ -201,4 +201,24 @@
   .case-study-book__spread,.case-study-book__spread.is-turned { transform:none; transition:none; }
   .case-study-book__page--back { transform:none; }
   .case-study-book__page[aria-hidden="true"] { visibility:hidden; }
+}
+
+/* Scroll and pointer motion only update composited properties. Hero copy stays visible on first paint. */
+.hero-copy > * { animation:none !important; }
+.motion-enhanced .motion-ready { opacity:0; clip-path:none; translate:0 20px; transition:opacity .55s ease,translate .55s cubic-bezier(.2,.7,.2,1); transition-delay:calc(var(--motion-order,0) * 35ms); }
+.motion-enhanced .motion-ready.motion-visible { opacity:1; clip-path:none; translate:0 0; }
+.hero-art { --parallax-art-y:0px; --parallax-scene-y:0px; --parallax-badge-y:0px; --scene-tilt-x:0deg; --scene-tilt-y:0deg; --art-tilt-x:0deg; --art-tilt-y:0deg; translate:0 var(--parallax-art-y); transform:perspective(1200px) rotateX(var(--art-tilt-x)) rotateY(var(--art-tilt-y)); transform-style:preserve-3d; transition:transform .24s ease-out; }
+.hero-art .hero-scene { transform:translate3d(var(--scene-shift-x),var(--parallax-scene-y),0) rotateX(var(--scene-tilt-x)) rotateY(var(--scene-tilt-y)); transition:transform .3s ease-out; }
+.hero-art .hero-shape--square { translate:0 var(--parallax-badge-y); }
+.hero-art .scene-caption { translate:0 var(--parallax-badge-y); }
+@keyframes shape-float { 0%,100% { translate:0 var(--parallax-badge-y,0px); } 50% { translate:0 calc(var(--parallax-badge-y,0px) - 10px); } }
+.scroll-progress { position:absolute; z-index:2; right:0; bottom:-1px; left:0; height:2px; overflow:hidden; pointer-events:none; }
+.scroll-progress__bar { display:block; width:100%; height:100%; background:var(--blue,#315bff); transform:scaleX(0); transform-origin:left center; }
+.project-carousel__card { transition:transform .68s cubic-bezier(.2,.7,.2,1),opacity .45s ease; }
+html.lenis.lenis-smooth { scroll-behavior:auto; }
+@media (prefers-reduced-motion: reduce) {
+  .hero-copy > * { animation:none !important; }
+  .motion-enhanced .motion-ready { opacity:1; translate:none; clip-path:none; transition:none; }
+  .hero-art,.hero-art .hero-scene,.hero-art .hero-shape--square,.hero-art .scene-caption { translate:none; transform:none; transition:none; }
+  .scroll-progress__bar { transition:none; }
 }

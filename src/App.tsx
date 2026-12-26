@@ -20,6 +20,7 @@ import ProjectArtwork from './components/motion/ProjectArtwork';
 import ProjectCarousel from './components/motion/ProjectCarousel';
 import CaseStudyBook from './components/motion/CaseStudyBook';
 import StudioBloom from './components/motion/StudioBloom';
+import 'lenis/dist/lenis.css';
 import './components/motion/motion.css';
 
 const OrbitalScene = lazy(() => import('./components/OrbitalScene'));
@@ -360,8 +361,9 @@ function App({ pagePath = '/' }: { pagePath?: string }) {
           <a href="/#faq" onClick={closeMenu}>FAQ</a>
           <a className="nav-cta" data-ripple href="/contact/" onClick={closeMenu}>Start a project <ArrowUpRight size={15} /></a>
         </nav>
+        <span className="scroll-progress" aria-hidden="true"><span className="scroll-progress__bar" /></span>
       </header>
-      <MotionProvider />
+      <MotionProvider routeKey={pagePath} />
 
       {pagePath !== '/' ? <ContentPage path={pagePath} formProps={{ onSubmit: handleSubmit, onGoogleCredential: handleGoogleCredential, verifiedEmail, verifying: isVerifyingGoogle, submitting: isSubmitting, sent, error }} /> : <main id="main-content">
         <section className="hero section-wrap" id="home">
