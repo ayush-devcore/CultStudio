@@ -32,15 +32,22 @@ for (const [route, h1, title] of expected) {
   for (const asset of html.matchAll(/(?:src|href)="(\/assets\/[^\"]+)"/g)) await access(resolve('dist', asset[1].slice(1)));
   console.log(`OK ${route}: ${pageTitle}`);
 }
-for (const path of ['dist/services/index.html','dist/work/index.html','dist/studio/index.html','dist/contact/index.html','dist/privacy.html','dist/404.html','dist/.well-known/ard.json','dist/llms.txt','dist/sitemap.xml','dist/robots.txt']) await access(resolve(path));
+for (const path of ['dist/services/index.html','dist/work/index.html','dist/studio/index.html','dist/contact/index.html','dist/privacy.html','dist/404.html']) await access(resolve(path));
 const privacy = await readFile(resolve('dist/privacy.html'), 'utf8');
 if (!privacy.includes(`href="${origin}/privacy.html"`)) throw new Error('Privacy canonical missing.');
 const sitemap = await readFile(resolve('dist/sitemap.xml'), 'utf8');
-if ((sitemap.match(/<loc>/g) || []).length !== 13 || sitemap.includes('404.html')) throw new Error('Unexpected sitemap route set.');
+const expectedSitemapLocations = [...expected.map(([route]) => `${origin}${route === '/' ? '/' : `${route}/`}`), `${origin}/privacy.html`];
+const sitemapLocations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, location]) => location);
+if (JSON.stringify(sitemapLocations) !== JSON.stringify(expectedSitemapLocations) || sitemap.includes('404.html')) throw new Error('Sitemap routes or canonical origins do not match the expected 13-route set.');
 const robots = await readFile(resolve('dist/robots.txt'), 'utf8');
-if (!robots.includes(`${origin}/sitemap.xml`)) throw new Error('Sitemap directive missing from robots.txt.');
+if (!robots.split(/\r?\n/).includes(`Sitemap: ${origin}/sitemap.xml`)) throw new Error('Sitemap directive missing from robots.txt.');
+const llms = await readFile(resolve('dist/llms.txt'), 'utf8');
+const llmsLinks = [...llms.matchAll(/\]\(([^)]+)\)/g)].map(([, link]) => new URL(link, origin));
+if (!llmsLinks.length || llmsLinks.some((link) => link.origin !== origin)) throw new Error('LLMS links do not resolve against the canonical origin.');
 const ard = JSON.parse(await readFile(resolve('dist/.well-known/ard.json'), 'utf8'));
 if (!Array.isArray(ard.entries)) throw new Error('ARD manifest entries array missing.');
 const notFound = await readFile(resolve('dist/404.html'), 'utf8');
 if (!notFound.includes('That page wandered off.') || notFound.includes('hero-brand-title')) throw new Error('404 document does not contain the custom 404 page.');
-console.log('OK metadata, assets, sitemap, privacy, robots, ARD and 404');
+console.log(`OK sitemap has the expected 13 routes on ${origin}`);
+console.log(`OK discovery files: robots.txt, sitemap.xml, llms.txt and .well-known/ard.json on ${origin}`);
+console.log('OK metadata, assets, privacy, ARD and 404');
