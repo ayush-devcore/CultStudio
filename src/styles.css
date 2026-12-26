@@ -543,6 +543,7 @@ body { background:var(--paper); color:var(--ink); }
 .process-number { font-size:34px; }
 .studio-note { border:2px solid var(--ink); border-radius:4px; background:var(--lime); box-shadow:6px 6px 0 var(--ink); }
 .faq-section { padding-block:100px; }
+.faq-section .faq-intro h2 em { color:var(--ink); }
 .faq-list details { border-bottom:2px solid var(--ink); }
 .faq-list summary { font-size:18px; font-weight:900; }
 .faq-list summary span { color:var(--blue); }
