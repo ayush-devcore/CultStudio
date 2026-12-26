@@ -240,7 +240,7 @@ const steps = [
 ];
 
 function BrandMark({ small = false }: { small?: boolean }) {
-  return <span className={`brand-mark${small ? ' brand-mark--small' : ''}`} aria-hidden="true"><span>C</span></span>;
+  return <img className={`brand-mark${small ? ' brand-mark--small' : ''}`} src="/assets/cultstudio-logo-64.webp" srcSet="/assets/cultstudio-logo-64.webp 64w, /assets/cultstudio-logo-128.webp 128w" sizes={small ? '40px' : '58px'} width={small ? 40 : 58} height={small ? 40 : 58} alt="" aria-hidden="true" />;
 }
 
 function SectionLabel({ children }: { children: ReactNode }) {
